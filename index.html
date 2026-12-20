@@ -45,6 +45,7 @@ dialog{border:0;border-radius:14px;padding:24px;max-width:420px;color:var(--ink)
 
 <form class="card form" id="setup" style="margin:28px auto" hidden>
   <h2 id="lt"></h2><p class="sub" id="lp"></p>
+  <label class="f" for="user">Username</label><input id="user" required autocomplete="username" autocapitalize="off" spellcheck="false">
   <label class="f" for="pass">Password</label><input type="password" id="pass" required autocomplete="current-password"><label style="display:block;margin-top:10px"><input type="checkbox" id="see" style="vertical-align:-3px"> Show password</label>
   <div id="keybox"><label class="f" for="key">GitHub key</label><input type="password" id="key" autocomplete="off">
   <details><summary>I don't have a key</summary><ol>
@@ -117,11 +118,11 @@ function lock() { key = null; store(session, "shortener-open", null); picked.cle
 function forget() { store(local, "shortener-key", null); store(local, "shortener-login", null); lock(); }
 function loginForm() {
   const known = hasLogin(), old = !!oldKey();
-  $("see").checked = false; $("pass").type = "password"; $("lt").textContent = known ? "Log in" : "Choose a password";
-  $("lp").textContent = known ? "Enter your password." : old ? "You will use it to log in on this device. At least 8 characters." : "Set this up once on each device. At least 8 characters.";
+  $("see").checked = false; $("pass").type = "password"; $("lt").textContent = known ? "Log in" : "Create your login";
+  $("lp").textContent = known ? "Enter your username and password." : old ? "Choose a username and password. The password needs at least 8 characters." : "Set this up once on each device. The password needs at least 8 characters.";
   $("keybox").hidden = known || old; $("forgot").hidden = !known;
   $("key").required = !known && !old; $("pass").minLength = known ? 0 : 8; $("pass").autocomplete = known ? "current-password" : "new-password";
-  $("enter").textContent = known ? "Log in" : "Save password"; $("enter").disabled = false;
+  $("enter").textContent = known ? "Log in" : "Create login"; $("enter").disabled = false;
 }
 
 async function load() {
@@ -222,13 +223,16 @@ $("url").oninput = () => { if (chosen) return; let home = false; try { const v =
 
 $("setup").onsubmit = async (e) => {
   e.preventDefault();
-  const pass = $("pass").value, known = hasLogin();
+  const typed = $("pass").value, pass = $("user").value.trim().toLowerCase() + "\n" + typed, known = hasLogin();
   $("enter").disabled = true;
   let secret;
   try {
-    if (known) secret = await openLogin(pass);
+    if (known) secret = await openLogin(pass).catch(async () => {
+      const old = await openLogin(typed); // login saved earlier without a username: add the username now
+      await saveLogin(pass, old); return old;
+    });
     else { secret = oldKey() || $("key").value.trim(); await saveLogin(pass, secret); store(local, "shortener-key", null); }
-  } catch { $("enter").disabled = false; $("pass").value = ""; return say(known ? "Wrong password." : "This browser could not save your login. Turn off private browsing and try again."); }
+  } catch { $("enter").disabled = false; $("pass").value = ""; return say(known ? "Wrong username or password." : "This browser could not save your login. Turn off private browsing and try again."); }
   key = secret; store(session, "shortener-open", key); e.target.reset(); $("say").hidden = true; show();
 };
 $("see").onchange = () => ($("pass").type = $("see").checked ? "text" : "password");
