@@ -5,3 +5,4 @@
 | Short link | Sends visitors to | Pages |
 |---|---|---|
 | https://irtijaalmumeet-eng.github.io/go/nx1 | https://nextlifehope.com/?ai=865 | 1 |
+| https://irtijaalmumeet-eng.github.io/go/nx2 | https://nextlifehope.com/?ai=865 | 1 |
