@@ -1,0 +1,45 @@
+name: Add a short link
+run-name: ${{ github.event_name == 'schedule' && 'Daily refresh' || format('{0} {1} {2}', inputs.action, inputs.name, inputs.website) }}
+on:
+  workflow_dispatch:
+    inputs:
+      website:
+        description: Website (mysite.com), or page links separated by spaces
+        type: string
+      name:
+        description: Short name, e.g. sale (empty = random)
+        type: string
+      action:
+        description: What to do
+        type: choice
+        options: [add, delete, refresh]
+        default: add
+  schedule:
+    - cron: "17 3 * * *"
+permissions:
+  contents: write
+  pages: write
+concurrency: links
+jobs:
+  link:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: node links.mjs
+        env:
+          ACTION: ${{ inputs.action || 'refresh' }}
+          WEBSITE: ${{ inputs.website }}
+          NAME: ${{ inputs.name }}
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -A
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -qm "Update links"
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

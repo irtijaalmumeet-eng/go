@@ -1,36 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Opening…</title>
-</head>
-<body>
-<p id="m">Opening…</p>
-<noscript>Please turn on JavaScript to open this link.</noscript>
-<script>
-const KEEP_HOURS = 24; // the same person keeps the same page this long (0 = change every time)
-(async () => {
-  try {
-    const pages = await (await fetch("pages.json", { cache: "no-cache" })).json();
-    if (!pages.length) throw 0;
-    let page = null;
-    try {
-      const old = JSON.parse(localStorage.getItem("rot"));
-      if (old && Date.now() - old.t < KEEP_HOURS * 3600e3 && pages.includes(old.u)) page = old.u;
-    } catch {}
-    if (!page) {
-      page = pages[Math.floor(Math.random() * pages.length)];
-      try { localStorage.setItem("rot", JSON.stringify({ u: page, t: Date.now() })); } catch {}
-    }
-    const to = new URL(page);
-    new URLSearchParams(location.search).forEach((v, k) => to.searchParams.set(k, v));
-    location.replace(to.href);
-  } catch {
-    document.getElementById("m").textContent = "This link is not ready yet. Please try again soon.";
-  }
-})();
-</script>
-</body>
-</html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Short links</title>
+<style>:root{color-scheme:light dark}body{font:17px/1.5 system-ui,sans-serif;max-width:34rem;margin:12vh auto;padding:0 20px}a.b{display:inline-block;background:#1558c0;color:#fff;padding:11px 20px;border-radius:8px;text-decoration:none}</style></head>
+<body><h1>Short links</h1>
+<p><a class="b" href="https://github.com/irtijaalmumeet-eng/go/actions/workflows/link.yml">Add a new link</a></p>
+<p><a href="https://github.com/irtijaalmumeet-eng/go#readme">See all links</a></p>
+<p>Only the owner, signed in to GitHub, can add links.</p></body></html>
