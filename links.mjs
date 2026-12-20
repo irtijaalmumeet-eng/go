@@ -67,7 +67,7 @@ const RESERVED = ["links", "con", "new"];
 const HOME = "https://irtijaalmumeet-eng.github.io/go/";
 const read = (name) => JSON.parse(fs.readFileSync(`links/${name}.json`, "utf8"));
 const exists = (name) => fs.existsSync(`links/${name}.json`);
-const names = () => fs.readdirSync("links").filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)).sort();
+const names = () => fs.readdirSync("links").filter((f) => f.endsWith(".json")).map((f) => f.slice(0, -5)).sort((a, b) => (read(b).created || "").localeCompare(read(a).created || "") || a.localeCompare(b)); // newest first
 
 function toUrl(s) {
   try {
@@ -100,7 +100,7 @@ function save(name, link, pages) {
 function readme() {
   fs.writeFileSync("links.json", JSON.stringify(names().map((n) => {
     const l = read(n);
-    return { name: n, to: [...l.sites, ...l.extra].slice(0, 3).join(", "), pages: JSON.parse(fs.readFileSync(`${n}/pages.json`, "utf8")).length };
+    return { name: n, sites: l.sites, extra: l.extra, created: l.created, updated: l.updated, to: [...l.sites, ...l.extra].slice(0, 3).join(", "), pages: JSON.parse(fs.readFileSync(`${n}/pages.json`, "utf8")).length };
   })) + "\n");
   const rows = names().map((n) => {
     const l = read(n), count = JSON.parse(fs.readFileSync(`${n}/pages.json`, "utf8")).length;
@@ -119,7 +119,7 @@ ${rows.join("\n")}
 const fail = (m) => { console.log(`::error::${m}`); process.exit(1); };
 const done = (m) => { console.log(m); if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, m + "\n"); };
 
-const { ACTION = "refresh", WEBSITE = "", NAME = "", MODE = "exact" } = process.env;
+const { ACTION = "refresh", WEBSITE = "", NAME = "", MODE = "exact", NEWNAME = "" } = process.env;
 let name = NAME.trim().toLowerCase();
 
 if (ACTION === "refresh") {
@@ -136,12 +136,18 @@ if (ACTION === "refresh") {
     fs.rmSync(name, { recursive: true, force: true });
     done(`Deleted ${HOME}${name}`);
   } else {
+    const editing = ACTION === "edit";
+    if (editing && (!name || !exists(name))) fail("No short link has that name.");
+    const newName = editing ? NEWNAME.trim().toLowerCase() || name : name;
+    if (newName !== name && (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(newName) || RESERVED.includes(newName) || exists(newName))) fail("That new short name is not allowed or already used.");
     const typed = WEBSITE.split(/[\s,]+/).filter(Boolean);
     const urls = typed.map(toUrl);
     if (!urls.length || urls.includes(null)) fail("Enter a website address such as mysite.com.");
     if (!name) do name = Array.from({ length: 4 }, () => "abcdefghjkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 31)]).join(""); while (exists(name));
-    if (MODE === "exact" && exists(name)) fail("That short name is already used.");
-    const link = exists(name) ? read(name) : { sites: [], extra: [] };
+    if (!editing && MODE === "exact" && exists(name)) fail("That short name is already used.");
+    const now = new Date().toISOString();
+    const old = exists(name) ? read(name) : { created: now };
+    const link = { sites: [], extra: [], ...(editing ? {} : old), created: old.created, updated: now };
     // "rotate" with a bare website collects its pages; every other link is used exactly as typed.
     for (let u of urls) {
       const list = MODE === "rotate" && new URL(u).pathname === "/" ? link.sites : link.extra;
@@ -150,6 +156,11 @@ if (ACTION === "refresh") {
     }
     const pages = await build(name, link);
     if (!pages.length) fail("No pages found on that website. Paste its page links instead, separated by spaces.");
+    if (newName !== name) {
+      fs.rmSync(`links/${name}.json`);
+      fs.rmSync(name, { recursive: true, force: true });
+      name = newName;
+    }
     save(name, link, pages);
     done(`## Your short link\n\n${HOME}${name}\n\nIt sends visitors to ${pages.length} page${pages.length > 1 ? "s" : ""}.`);
   }

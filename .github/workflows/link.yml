@@ -9,6 +9,9 @@ on:
       name:
         description: Short name, e.g. sale (empty = random)
         type: string
+      newname:
+        description: New short name (only for edit, empty = keep)
+        type: string
       mode:
         description: exact = open this link, rotate = share visitors between all pages
         type: choice
@@ -17,7 +20,7 @@ on:
       action:
         description: What to do
         type: choice
-        options: [add, delete, refresh]
+        options: [add, edit, delete, refresh]
         default: add
   schedule:
     - cron: "17 3 * * *"
@@ -37,6 +40,7 @@ jobs:
           ACTION: ${{ inputs.action || 'refresh' }}
           WEBSITE: ${{ inputs.website }}
           MODE: ${{ inputs.mode || 'exact' }}
+          NEWNAME: ${{ inputs.newname }}
           NAME: ${{ inputs.name }}
       - name: Publish
         env:
