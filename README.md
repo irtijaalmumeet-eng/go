@@ -1,9 +1,7 @@
-# Rotating link
+# My short links
 
-https://irtijaalmumeet-eng.github.io/go sends each visitor to a random page of the website set in `site.json`.
+**[Add or delete a link](https://github.com/irtijaalmumeet-eng/go/actions/workflows/link.yml)**: press "Run workflow" and fill in the form.
 
-- `site`: the website address
-- `only`: use only links containing this text, for example `/products/` (empty = all)
-- `skip`: leave out links containing any of these
-
-The page list is refreshed daily, and whenever `site.json` changes.
+| Short link | Sends visitors to | Pages |
+|---|---|---|
+| https://irtijaalmumeet-eng.github.io/go/testlink | https://jekyllrb.com/ | 208 |
