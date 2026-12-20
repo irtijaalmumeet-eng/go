@@ -9,8 +9,10 @@ const unescapeXml = (s) =>
    .replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&amp;/g, "&").trim();
 
 async function get(u) {
+  const t = Date.now();
   try {
     const r = await fetch(u, { headers: { "User-Agent": "Mozilla/5.0 (compatible; LinkRotator/1.0)" }, signal: AbortSignal.timeout(10000) });
+    console.log(`${r.status} ${Date.now() - t}ms ${u}`);
     return r.ok ? await r.text() : "";
   } catch { return ""; }
 }
@@ -60,7 +62,7 @@ async function collect(site, filter = "") {
 }
 
 
-const SKIP = /\/(contact|privacy|terms|policies|cart|account|login|about|disclaimer|cookie)([-_/.?]|$|s\b|us\b)/i;
+const SKIP = /\/(contact|privacy|terms|policies|cart|account|login|about|disclaimer|cookie|dmca|category|tag|author|page)([-_/.?]|$|s\b|us\b)/i;
 const RESERVED = ["links", "con", "new"];
 const HOME = "https://irtijaalmumeet-eng.github.io/go/";
 const read = (name) => JSON.parse(fs.readFileSync(`links/${name}.json`, "utf8"));
@@ -80,7 +82,11 @@ async function build(name, link) {
   for (const site of link.sites) {
     const got = (await collect(site)).filter((u) => !SKIP.test(new URL(u).pathname));
     console.log(`${site}: ${got.length} pages`);
-    got.forEach((u) => pages.add(u));
+    for (const g of got) {
+      const u = new URL(g);
+      new URL(site).searchParams.forEach((v, k) => u.searchParams.set(k, v)); // keep tags such as ?ai=865
+      pages.add(u.href);
+    }
   }
   return [...pages];
 }
@@ -89,7 +95,10 @@ function save(name, link, pages) {
   fs.mkdirSync(name, { recursive: true });
   fs.writeFileSync(`links/${name}.json`, JSON.stringify(link, null, 1) + "\n");
   fs.writeFileSync(`${name}/pages.json`, JSON.stringify(pages, null, 1) + "\n");
-  fs.copyFileSync("redirect.html", `${name}/index.html`);
+  const html = fs.readFileSync("redirect.html", "utf8")
+    .replace("/*PAGES*/[]", () => JSON.stringify(pages).replace(/</g, "\\u003c"))
+    .replace("/*FIRST*/", () => pages[0].replace(/&/g, "&amp;").replace(/"/g, "&quot;"));
+  fs.writeFileSync(`${name}/index.html`, html);
 }
 
 function readme() {
@@ -120,9 +129,8 @@ let name = NAME.trim().toLowerCase();
 if (ACTION === "refresh") {
   for (const n of names()) {
     const link = read(n);
-    if (!link.sites.length) continue;
     const pages = await build(n, link);
-    if (pages.length > link.extra.length) save(n, link, pages); // keep the old list if the site is down
+    if (pages.length > link.extra.length || !link.sites.length) save(n, link, pages); // keep the old list if the site is down
   }
 } else {
   if (name && (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(name) || RESERVED.includes(name))) fail("Use only letters, numbers and - in the short name.");
@@ -140,7 +148,7 @@ if (ACTION === "refresh") {
     const link = exists(name) ? read(name) : { sites: [], extra: [] };
     // "rotate" with a bare website collects its pages; every other link is used exactly as typed.
     for (const u of urls) {
-      const list = MODE === "rotate" && new URL(u).pathname === "/" && !new URL(u).search ? link.sites : link.extra;
+      const list = MODE === "rotate" && new URL(u).pathname === "/" ? link.sites : link.extra;
       if (!list.includes(u)) list.push(u);
     }
     const pages = await build(name, link);

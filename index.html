@@ -107,8 +107,17 @@ $("make").onsubmit = async (e) => {
   if (links.some((l) => l.name === name)) return say("That short name is already used. Choose another one.");
   if (!name) do name = [...crypto.getRandomValues(new Uint8Array(5))].map((b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join(""); while (links.some((l) => l.name === name));
   $("go").disabled = true; say("Making your link… this takes about a minute.");
-  if (await run({ action: "add", website, name, mode })) { say("Your link is ready.", BASE + name); $("make").reset(); load(); }
+  if (await run({ action: "add", website, name, mode })) { say("Your link is ready.", BASE + name); $("make").reset(); chosen = false; load(); }
   $("go").disabled = false;
+};
+// A home page address means "share visitors", unless you choose otherwise.
+let chosen = false;
+for (const x of document.querySelectorAll("[name=mode]")) x.onclick = () => (chosen = true);
+$("url").oninput = () => {
+  if (chosen) return;
+  let home = false;
+  try { const v = $("url").value.trim(); home = new URL(/^https?:/i.test(v) ? v : "https://" + v).pathname === "/"; } catch {}
+  document.querySelector(`[name=mode][value=${home ? "rotate" : "exact"}]`).checked = true;
 };
 $("base").textContent = BASE.replace("https://", "");
 show(); if (key) load();

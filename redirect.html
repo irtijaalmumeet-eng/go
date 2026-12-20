@@ -1,37 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Opening…</title>
-</head>
-<body>
-<p id="m">Opening…</p>
-<noscript>Please turn on JavaScript to open this link.</noscript>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>&#8203;</title>
 <script>
-const KEY = "rot:" + location.pathname;
-const KEEP_HOURS = 24; // the same person keeps the same page this long (0 = change every time)
-(async () => {
-  try {
-    const pages = await (await fetch("pages.json", { cache: "no-cache" })).json();
-    if (!pages.length) throw 0;
-    let page = null;
-    try {
-      const old = JSON.parse(localStorage.getItem(KEY));
-      if (old && Date.now() - old.t < KEEP_HOURS * 3600e3 && pages.includes(old.u)) page = old.u;
-    } catch {}
-    if (!page) {
-      page = pages[Math.floor(Math.random() * pages.length)];
-      try { localStorage.setItem(KEY, JSON.stringify({ u: page, t: Date.now() })); } catch {}
-    }
-    const to = new URL(page);
-    new URLSearchParams(location.search).forEach((v, k) => to.searchParams.set(k, v));
-    location.replace(to.href);
-  } catch {
-    document.getElementById("m").textContent = "This link is not ready yet. Please try again soon.";
+(function () {
+  var pages = /*PAGES*/[], key = "rot:" + location.pathname, keepHours = 24, page, old; // keepHours: same person, same page
+  try { old = JSON.parse(localStorage.getItem(key)); } catch (e) {}
+  if (old && Date.now() - old.t < keepHours * 3600e3 && pages.indexOf(old.u) >= 0) page = old.u;
+  else {
+    page = pages[Math.floor(Math.random() * pages.length)];
+    try { localStorage.setItem(key, JSON.stringify({ u: page, t: Date.now() })); } catch (e) {}
   }
+  var to = new URL(page);
+  new URLSearchParams(location.search).forEach(function (v, k) { to.searchParams.set(k, v); });
+  location.replace(to.href);
 })();
-</script>
-</body>
-</html>
+</script></head><body><noscript><a href="/*FIRST*/">Continue</a></noscript></body></html>
