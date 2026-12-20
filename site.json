@@ -1,0 +1,5 @@
+{
+  "site": "",
+  "only": "",
+  "skip": ["/contact", "/privacy", "/terms", "/policies/", "/cart", "/account"]
+}
