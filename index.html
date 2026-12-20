@@ -1,8 +1,115 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>Short links</title>
-<style>:root{color-scheme:light dark}body{font:17px/1.5 system-ui,sans-serif;max-width:34rem;margin:12vh auto;padding:0 20px}a.b{display:inline-block;background:#1558c0;color:#fff;padding:11px 20px;border-radius:8px;text-decoration:none}</style></head>
-<body><h1>Short links</h1>
-<p><a class="b" href="https://github.com/irtijaalmumeet-eng/go/actions/workflows/link.yml">Add a new link</a></p>
-<p><a href="https://github.com/irtijaalmumeet-eng/go#readme">See all links</a></p>
-<p>Only the owner, signed in to GitHub, can add links.</p></body></html>
+<meta name="robots" content="noindex"><title>Link shortener</title>
+<style>
+:root{color-scheme:light dark;--line:#8886;--go:#146c43}*{box-sizing:border-box}
+body{font:17px/1.5 system-ui,sans-serif;max-width:40rem;margin:0 auto;padding:8vh 20px 60px}h1{margin:0 0 20px;font-size:2rem}h2{font-size:1.2rem;margin:40px 0 8px}
+label.f{display:block;font-weight:600;margin:16px 0 4px}input[type=text],input[type=url],input[type=password],textarea{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-radius:8px}
+fieldset{border:0;padding:0;margin:16px 0}fieldset label{display:block;margin:6px 0}
+.alias{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.alias input{flex:1;min-width:9rem}
+button{font:inherit;padding:8px 14px;border:1px solid var(--line);border-radius:8px;cursor:pointer}button.main{background:var(--go);border:0;color:#fff;padding:12px 22px;font-weight:600}button:disabled{opacity:.6;cursor:default}
+#out{margin:20px 0;padding:14px;border:1px solid var(--line);border-radius:8px}#out b{font-size:1.15rem;word-break:break-all}
+li{border-top:1px solid var(--line);padding:12px 0;list-style:none}ul{padding:0;margin:0}li a{font-weight:600;word-break:break-all}li small{display:block;opacity:.75;word-break:break-all;margin:2px 0 8px}[hidden]{display:none!important}
+</style></head><body>
+<h1>Shorten a link</h1>
+
+<form id="setup" hidden>
+  <p>One-time setup, so only you can make links:</p>
+  <ol><li style="list-style:decimal;border:0;padding:4px 0"><a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=Link+shortener&description=Creates+my+short+links&target_name=irtijaalmumeet-eng&expires_in=365&actions=write">Open GitHub's key page</a></li>
+  <li style="list-style:decimal;border:0;padding:4px 0">Under "Repository access", choose <b>Only select repositories</b> and pick <b>go</b></li>
+  <li style="list-style:decimal;border:0;padding:4px 0">Check that "Actions" is set to <b>Read and write</b>, then press Generate</li>
+  <li style="list-style:decimal;border:0;padding:4px 0">Paste the key here. It is kept only in this browser.</li></ol>
+  <label class="f" for="key">GitHub key</label><input type="password" id="key" required autocomplete="off">
+  <p><button class="main">Save key</button></p>
+</form>
+
+<form id="make" hidden>
+  <label class="f" for="url">Long link</label><textarea id="url" rows="2" required placeholder="https://mysite.com/a-very-long-link"></textarea>
+  <label class="f" for="name">Short name (optional)</label>
+  <div class="alias"><span id="base"></span><input type="text" id="name" placeholder="sale" autocapitalize="off" spellcheck="false"></div>
+  <fieldset><label><input type="radio" name="mode" value="exact" checked> Open this exact link</label>
+  <label><input type="radio" name="mode" value="rotate"> Share visitors between all pages of this website</label></fieldset>
+  <button class="main" id="go">Shorten</button>
+</form>
+<div id="out" role="status" hidden></div>
+<section id="mine" hidden><h2>My links</h2><ul id="list"></ul><p><button id="forget">Remove key from this browser</button></p></section>
+
+<script>
+const API = "https://api.github.com/repos/irtijaalmumeet-eng/go/actions/workflows/link.yml";
+const BASE = "https://irtijaalmumeet-eng.github.io/go/";
+const $ = (id) => document.getElementById(id);
+const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
+let key = null, links = [];
+try { key = localStorage.getItem("shortener-key"); } catch {}
+
+const api = (path, body) => fetch(API + path, { method: body ? "POST" : "GET", cache: "no-store", body: body && JSON.stringify(body),
+  headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" } });
+
+function say(text, link) {
+  const o = $("out"); o.hidden = false; o.textContent = "";
+  if (link) { const b = document.createElement("b"); b.textContent = link; o.append(b, " ", copyButton(link), document.createElement("br")); }
+  o.append(text);
+}
+function copyButton(link) {
+  const b = document.createElement("button"); b.type = "button"; b.textContent = "Copy";
+  b.onclick = async () => { try { await navigator.clipboard.writeText(link); b.textContent = "Copied"; setTimeout(() => (b.textContent = "Copy"), 1500); } catch { prompt("Copy this link:", link); } };
+  return b;
+}
+function show() { $("setup").hidden = !!key; $("make").hidden = !key; $("mine").hidden = !key; }
+
+async function load() {
+  try { links = await (await fetch("links.json?t=" + Date.now())).json(); } catch { links = []; }
+  $("list").textContent = links.length ? "" : "No links yet.";
+  for (const l of links) {
+    const li = document.createElement("li"), a = document.createElement("a"), s = document.createElement("small"), d = document.createElement("button");
+    a.href = a.textContent = BASE + l.name; a.target = "_blank"; a.rel = "noopener";
+    s.textContent = l.to + (l.pages > 1 ? ` (${l.pages} pages)` : "");
+    d.textContent = "Delete"; d.type = "button"; let sure = false;
+    d.onclick = async () => {
+      if (!sure) { sure = true; d.textContent = "Really delete?"; setTimeout(() => { sure = false; d.textContent = "Delete"; }, 4000); return; }
+      d.disabled = true; say("Deleting… this takes about a minute.");
+      if (await run({ action: "delete", name: l.name })) say("Deleted.");
+      load();
+    };
+    li.append(a, s, copyButton(BASE + l.name), " ", d); $("list").append(li);
+  }
+}
+
+// Starts the GitHub job and waits until the site is updated.
+async function run(inputs) {
+  let r;
+  const since = Date.now() - 60000;
+  try { r = await api("/dispatches", { ref: "main", inputs }); } catch { say("Could not reach GitHub. Check your internet and try again."); return false; }
+  if (r.status === 401) { forget(); say("That key is wrong or has expired. Please add a new one."); return false; }
+  if (!r.ok) { say(`GitHub refused (${r.status}). Check that the key can use the "go" repository with Actions set to Read and write.`); return false; }
+  for (let i = 0; i < 60; i++) {
+    await wait(5);
+    try {
+      const now = await (await fetch("links.json?t=" + Date.now())).json();
+      if (now.some((l) => l.name === inputs.name) === (inputs.action === "add")) return true;
+      const job = (await (await api("/runs?event=workflow_dispatch&per_page=10")).json()).workflow_runs
+        .find((x) => x.display_title.startsWith(`${inputs.action} ${inputs.name} `) && Date.parse(x.created_at) > since);
+      if (job && job.conclusion && job.conclusion !== "success") { say("That did not work. If you chose to share visitors between all pages, the website may have no page list; paste its page links instead, separated by spaces."); return false; }
+    } catch {}
+  }
+  say("This is taking longer than usual. Reload this page in a few minutes.");
+  return false;
+}
+function forget() { key = null; try { localStorage.removeItem("shortener-key"); } catch {} show(); }
+
+$("setup").onsubmit = (e) => { e.preventDefault(); key = $("key").value.trim(); $("key").value = ""; try { localStorage.setItem("shortener-key", key); } catch {} $("out").hidden = true; show(); load(); };
+$("forget").onclick = forget;
+$("make").onsubmit = async (e) => {
+  e.preventDefault();
+  const website = $("url").value.trim(), mode = document.querySelector("[name=mode]:checked").value;
+  let name = $("name").value.trim().toLowerCase();
+  if (name && !/^[a-z0-9][a-z0-9-]{0,39}$/.test(name)) return say("Use only letters, numbers and - in the short name.");
+  if (links.some((l) => l.name === name)) return say("That short name is already used. Choose another one.");
+  if (!name) do name = [...crypto.getRandomValues(new Uint8Array(5))].map((b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join(""); while (links.some((l) => l.name === name));
+  $("go").disabled = true; say("Making your link… this takes about a minute.");
+  if (await run({ action: "add", website, name, mode })) { say("Your link is ready.", BASE + name); $("make").reset(); load(); }
+  $("go").disabled = false;
+};
+$("base").textContent = BASE.replace("https://", "");
+show(); if (key) load();
+</script></body></html>

@@ -9,6 +9,11 @@ on:
       name:
         description: Short name, e.g. sale (empty = random)
         type: string
+      mode:
+        description: exact = open this link, rotate = share visitors between all pages
+        type: choice
+        options: [exact, rotate]
+        default: exact
       action:
         description: What to do
         type: choice
@@ -31,6 +36,7 @@ jobs:
         env:
           ACTION: ${{ inputs.action || 'refresh' }}
           WEBSITE: ${{ inputs.website }}
+          MODE: ${{ inputs.mode || 'exact' }}
           NAME: ${{ inputs.name }}
       - name: Publish
         env:

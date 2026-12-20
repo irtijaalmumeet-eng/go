@@ -93,13 +93,17 @@ function save(name, link, pages) {
 }
 
 function readme() {
+  fs.writeFileSync("links.json", JSON.stringify(names().map((n) => {
+    const l = read(n);
+    return { name: n, to: [...l.sites, ...l.extra].slice(0, 3).join(", "), pages: JSON.parse(fs.readFileSync(`${n}/pages.json`, "utf8")).length };
+  })) + "\n");
   const rows = names().map((n) => {
     const l = read(n), count = JSON.parse(fs.readFileSync(`${n}/pages.json`, "utf8")).length;
-    return `| ${HOME}${n} | ${[...l.sites, ...(l.extra.length ? [`${l.extra.length} chosen links`] : [])].join("<br>")} | ${count} |`;
+    return `| ${HOME}${n} | ${[...l.sites, ...(l.extra.length > 1 ? [`${l.extra.length} chosen links`] : l.extra)].join("<br>")} | ${count} |`;
   });
   fs.writeFileSync("README.md", `# My short links
 
-**[Add or delete a link](https://github.com/irtijaalmumeet-eng/go/actions/workflows/link.yml)**: press "Run workflow" and fill in the form.
+**[Add or delete a link](${HOME})**
 
 | Short link | Sends visitors to | Pages |
 |---|---|---|
@@ -110,7 +114,7 @@ ${rows.join("\n")}
 const fail = (m) => { console.log(`::error::${m}`); process.exit(1); };
 const done = (m) => { console.log(m); if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, m + "\n"); };
 
-const { ACTION = "refresh", WEBSITE = "", NAME = "" } = process.env;
+const { ACTION = "refresh", WEBSITE = "", NAME = "", MODE = "exact" } = process.env;
 let name = NAME.trim().toLowerCase();
 
 if (ACTION === "refresh") {
@@ -132,16 +136,17 @@ if (ACTION === "refresh") {
     const urls = typed.map(toUrl);
     if (!urls.length || urls.includes(null)) fail("Enter a website address such as mysite.com.");
     if (!name) do name = Array.from({ length: 4 }, () => "abcdefghjkmnpqrstuvwxyz23456789"[Math.floor(Math.random() * 31)]).join(""); while (exists(name));
+    if (MODE === "exact" && exists(name)) fail("That short name is already used.");
     const link = exists(name) ? read(name) : { sites: [], extra: [] };
-    // A bare website is collected; a link to one page is used exactly as typed.
+    // "rotate" with a bare website collects its pages; every other link is used exactly as typed.
     for (const u of urls) {
-      const list = new URL(u).pathname === "/" && !new URL(u).search ? link.sites : link.extra;
+      const list = MODE === "rotate" && new URL(u).pathname === "/" && !new URL(u).search ? link.sites : link.extra;
       if (!list.includes(u)) list.push(u);
     }
     const pages = await build(name, link);
     if (!pages.length) fail("No pages found on that website. Paste its page links instead, separated by spaces.");
     save(name, link, pages);
-    done(`## Your short link\n\n${HOME}${name}\n\nIt sends visitors to ${pages.length} pages.`);
+    done(`## Your short link\n\n${HOME}${name}\n\nIt sends visitors to ${pages.length} page${pages.length > 1 ? "s" : ""}.`);
   }
 }
 readme();
