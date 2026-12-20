@@ -4,4 +4,4 @@
 
 | Short link | Sends visitors to | Pages |
 |---|---|---|
-
+| https://irtijaalmumeet-eng.github.io/go/test1 | https://en.wikipedia.org/wiki/URL_shortening?action=history | 1 |
