@@ -129,12 +129,15 @@ if (ACTION === "refresh") {
     if (pages.length > link.extra.length || !link.sites.length) save(n, link, pages); // keep the old list if the site is down
   }
 } else {
-  if (name && (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(name) || RESERVED.includes(name))) fail("Use only letters, numbers and - in the short name.");
+  if (ACTION !== "delete" && name && (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(name) || RESERVED.includes(name))) fail("Use only letters, numbers and - in the short name.");
   if (ACTION === "delete") {
-    if (!name || !exists(name)) fail("No short link has that name.");
-    fs.rmSync(`links/${name}.json`);
-    fs.rmSync(name, { recursive: true, force: true });
-    done(`Deleted ${HOME}${name}`);
+    const list = name.split(/\s+/).filter((n) => /^[a-z0-9][a-z0-9-]{0,39}$/.test(n) && exists(n)); // one or several names
+    if (!list.length) fail("No short link has that name.");
+    for (const n of list) {
+      fs.rmSync(`links/${n}.json`);
+      fs.rmSync(n, { recursive: true, force: true });
+    }
+    done(`Deleted: ${list.join(", ")}`);
   } else {
     const editing = ACTION === "edit";
     if (editing && (!name || !exists(name))) fail("No short link has that name.");

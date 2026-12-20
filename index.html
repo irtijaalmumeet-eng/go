@@ -1,157 +1,199 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>Link shortener</title>
+<meta name="robots" content="noindex"><title>Link dashboard</title>
 <style>
-:root{color-scheme:light dark;--line:#8886;--go:#146c43}*{box-sizing:border-box}
-body{font:17px/1.5 system-ui,sans-serif;max-width:46rem;margin:0 auto;padding:8vh 20px 60px}h1{margin:0 0 20px;font-size:2rem}h2{font-size:1.2rem;margin:40px 0 8px}
-label.f{display:block;font-weight:600;margin:16px 0 4px}input[type=text],input[type=url],input[type=password],textarea{width:100%;font:inherit;padding:11px;border:1px solid var(--line);border-radius:8px}
-fieldset{border:0;padding:0;margin:16px 0}fieldset label{display:block;margin:6px 0}
-.alias{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.alias input{flex:1;min-width:9rem}
-button{font:inherit;padding:8px 14px;border:1px solid var(--line);border-radius:8px;cursor:pointer}button.main{background:var(--go);border:0;color:#fff;padding:12px 22px;font-weight:600}button:disabled{opacity:.6;cursor:default}
-#out{margin:20px 0;padding:14px;border:1px solid var(--line);border-radius:8px}#out b{font-size:1.15rem;word-break:break-all}
-li{border-top:1px solid var(--line);padding:12px 0;list-style:none}ul{padding:0;margin:0}li a{font-weight:600;word-break:break-all}li small{display:block;opacity:.75;word-break:break-all;margin:2px 0 8px}[hidden]{display:none!important}
-.search{display:flex;gap:8px;margin:8px 0 14px}.search input{flex:1;min-width:0;font:inherit;padding:11px;border:1px solid var(--line);border-radius:8px}
-.acts{display:flex;flex-wrap:wrap;gap:8px}.danger{color:#c0392b}
-
+:root{--ink:#14213a;--soft:#5a6882;--line:#dfe5ee;--tint:#f3f6fa;--brand:#0b6e6e;--brand-tint:#e0f2f0;--red:#c62f2f;--red-tint:#fdeeee}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;font:15px/1.5 system-ui,"Segoe UI",sans-serif;color:var(--ink);background:linear-gradient(150deg,#0d1b2e,#123047 55%,#0c5358) fixed}
+.wrap{max-width:1320px;margin:0 auto;padding:32px 20px 60px}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{display:flex;align-items:center;gap:16px;color:#fff}header>div{flex:1}header h1{font-size:1.55rem;line-height:1.2;margin:0}header p{margin:2px 0 0;color:#b9c9d8}
+.logo{width:52px;height:52px;border-radius:14px;background:#1a9a94;display:grid;place-items:center;flex:none}.logo svg{width:26px;height:26px}
+button{font:inherit;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 14px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);cursor:pointer;white-space:nowrap}
+button:hover:not(:disabled){filter:brightness(.96)}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:3px solid #49b8b1;outline-offset:2px}
+.glass{background:#ffffff18;border-color:#ffffff30;color:#fff}.main{background:var(--brand);border-color:var(--brand);color:#fff}.red{background:var(--red);border-color:var(--red);color:#fff}
+.pale{background:var(--brand-tint);border-color:transparent;color:#07524f}.palered{background:var(--red-tint);border-color:transparent;color:#a32020}.icon{padding:7px}
+nav{display:flex;gap:6px;margin:24px 0;padding:8px;border:1px solid #ffffff26;border-radius:14px;background:#ffffff12;overflow-x:auto}
+nav button{background:none;border-color:transparent;color:#dbe6ef;padding:10px 18px}nav button[aria-selected=true]{background:#fff;color:var(--ink)}
+.n{background:var(--brand-tint);color:#07524f;border-radius:20px;padding:0 9px;font-size:.85rem}
+.card{background:#fff;border-radius:16px;padding:26px}h2{font-size:1.25rem;margin:0}.sub{color:var(--soft);margin:4px 0 20px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}.bar form{display:flex;gap:8px;flex:1 1 320px;max-width:520px}.bar .gap{flex:1}
+input:not([type=checkbox]):not([type=radio]),textarea{width:100%;min-width:0;font:inherit;color:inherit;background:#fff;padding:11px 13px;border:1px solid #b9c4d3;border-radius:9px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--brand);margin:0}
+.table{border:1px solid var(--line);border-radius:12px;overflow-x:auto}table{border-collapse:collapse;width:100%}
+th{background:var(--tint);text-align:left;font-size:.8rem;color:#42506a;white-space:nowrap}th,td{padding:12px 11px;border-bottom:1px solid var(--line)}tbody tr:last-child td{border-bottom:0}
+td a{color:#0b5cad;text-decoration:none;overflow-wrap:anywhere}td a:hover{text-decoration:underline}.cell{display:flex;align-items:center;gap:6px}
+.cell a{display:block;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tag{display:inline-block;background:var(--tint);border-radius:20px;padding:2px 11px;font-size:.88rem;font-weight:600;white-space:nowrap}.date{white-space:nowrap;color:var(--soft)}
+.empty{padding:34px;text-align:center;color:var(--soft)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:18px 0 28px}.stats div{background:var(--tint);border-radius:12px;padding:16px 18px}.stats b{display:block;font-size:1.9rem;line-height:1.2}.stats span{color:var(--soft)}
+.form{max-width:640px}.form label.f{display:block;font-weight:600;margin:18px 0 5px}.alias{display:flex;align-items:center;gap:8px}.alias input{flex:1}fieldset{border:0;padding:0;margin:18px 0}fieldset label{display:block;margin:8px 0}
+#say{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:#fff;border-left:5px solid #1a9a94;border-radius:10px;padding:13px 16px;margin-bottom:18px}#say b{overflow-wrap:anywhere}
+dialog{border:0;border-radius:14px;padding:24px;max-width:420px;color:var(--ink)}dialog::backdrop{background:#0009}dialog div{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}dialog p{margin:8px 0 0;overflow-wrap:anywhere}
+@media(max-width:760px){.wrap{padding:20px 12px 40px}.card{padding:18px 14px}header p{display:none}nav{padding:6px;gap:2px}nav button{padding:9px 10px;flex:1}nav svg{display:none}.alias{display:block}
+ .table{border:0;overflow:visible}thead{display:none}table,tbody,tr,td{display:block}tr{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px}td{border:0;padding:5px 0}td[data-l]::before{content:attr(data-l);display:block;font-size:.78rem;color:var(--soft)}td.num{display:none}.cell a{max-width:none;flex:1}}
 </style></head><body>
-<h1 id="title">Shorten a link</h1>
+<svg style="display:none"><symbol id="link" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></symbol><symbol id="copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/></symbol><symbol id="open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></symbol><symbol id="edit" viewBox="0 0 24 24"><path d="M4 20h4L20 8l-4-4L4 16z"/></symbol><symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol><symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol><symbol id="grid" viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></symbol><symbol id="check" viewBox="0 0 24 24"><path d="m5 13 4 4L19 7"/></symbol></svg>
+<div class="wrap">
+<header><span class="logo"><svg><use href="#link"/></svg></span><div><h1>Link dashboard</h1><p>Create and manage your short links</p></div><button class="glass" id="logout" hidden>Log out</button></header>
 
-<form id="setup" hidden>
-  <p>One-time setup, so only you can make links:</p>
-  <ol><li style="list-style:decimal;border:0;padding:4px 0"><a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=Link+shortener&description=Creates+my+short+links&target_name=irtijaalmumeet-eng&expires_in=365&actions=write">Open GitHub's key page</a></li>
-  <li style="list-style:decimal;border:0;padding:4px 0">Under "Repository access", choose <b>Only select repositories</b> and pick <b>go</b></li>
-  <li style="list-style:decimal;border:0;padding:4px 0">Check that "Actions" is set to <b>Read and write</b>, then press Generate</li>
-  <li style="list-style:decimal;border:0;padding:4px 0">Paste the key here. It is kept only in this browser.</li></ol>
+<nav role="tablist" id="tabs" hidden>
+  <button role="tab" data-tab="overview"><svg><use href="#grid"/></svg>Overview</button>
+  <button role="tab" data-tab="links"><svg><use href="#link"/></svg>Links <span class="n" id="total">0</span></button>
+  <button role="tab" data-tab="create"><svg><use href="#plus"/></svg>Create link</button>
+</nav>
+<div id="say" role="status" hidden></div>
+
+<form class="card form" id="setup" style="margin:28px auto" hidden>
+  <h2>Log in</h2><p class="sub">Your GitHub key is kept only in this browser.</p>
   <label class="f" for="key">GitHub key</label><input type="password" id="key" required autocomplete="off">
-  <p><button class="main">Save key</button></p>
+  <p><button class="main">Log in</button></p>
+  <details><summary>I don't have a key</summary><ol>
+  <li><a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=Link+shortener&description=Creates+my+short+links&target_name=irtijaalmumeet-eng&expires_in=365&actions=write">Open GitHub's key page</a></li>
+  <li>Under "Repository access", choose <b>Only select repositories</b> and pick <b>go</b></li><li>Check that "Actions" is <b>Read and write</b>, press Generate, and paste the key above</li></ol></details>
 </form>
 
-<form id="make" hidden>
-  <label class="f" for="url">Long link</label><textarea id="url" rows="2" required placeholder="https://mysite.com/a-very-long-link"></textarea>
-  <label class="f" for="name">Short name <span id="opt">(optional)</span></label>
-  <div class="alias"><span id="base"></span><input type="text" id="name" placeholder="sale" autocapitalize="off" spellcheck="false"></div>
-  <fieldset><label><input type="radio" name="mode" value="exact" checked> Open this exact link</label>
-  <label><input type="radio" name="mode" value="rotate"> Share visitors between all pages of this website</label></fieldset>
-  <button class="main" id="go">Shorten</button> <button type="button" id="cancel" hidden>Cancel</button>
-</form>
-<div id="out" role="status" hidden></div>
-<section id="mine" hidden><h2>My links <span id="count"></span></h2><form class="search" id="find"><input type="search" id="q" aria-label="Search my links" placeholder="Search by name or website"><button>Search</button></form><ul id="list"></ul><p><button id="forget">Remove key from this browser</button></p></section>
+<section class="card" data-page="overview" hidden><h2>Overview</h2><div class="stats" id="stats"></div><h2>Latest links</h2><p class="sub">Your five newest links.</p><div class="table"><table><thead></thead><tbody id="latest"></tbody></table></div></section>
+
+<section class="card" data-page="links" hidden><h2>Generated links</h2><p class="sub">Newest first. Tick links to delete several at once.</p>
+  <div class="bar"><form id="find"><input type="search" id="q" aria-label="Search links" placeholder="Search by name or website"><button>Search</button></form><span class="gap"></span>
+  <button class="palered" id="delsel" disabled><svg><use href="#trash"/></svg><span>Delete selected (0)</span></button><button class="red" id="delall"><svg><use href="#trash"/></svg>Delete all</button></div>
+  <div class="table"><table><thead></thead><tbody id="list"></tbody></table></div></section>
+
+<section class="card" data-page="create" hidden><form class="form" id="make"><h2 id="title">Create link</h2>
+  <label class="f" for="url">Destination link</label><textarea id="url" rows="3" required placeholder="https://mysite.com/a-very-long-link"></textarea>
+  <label class="f" for="name">Short name <span id="opt">(optional)</span></label><div class="alias"><span id="base"></span><input id="name" placeholder="sale" autocapitalize="off" spellcheck="false"></div>
+  <fieldset><label><input type="radio" name="mode" value="exact" checked> Open this exact link</label><label><input type="radio" name="mode" value="rotate"> Share visitors between all pages of this website</label></fieldset>
+  <button class="main" id="go">Create link</button> <button type="button" id="cancel" hidden>Cancel</button></form></section>
+</div>
+<dialog id="ask"><h2 id="askt"></h2><p id="askp"></p><div><button id="no">Cancel</button><button class="red" id="yes"></button></div></dialog>
 
 <script>
-const API = "https://api.github.com/repos/irtijaalmumeet-eng/go/actions/workflows/link.yml";
-const BASE = "https://irtijaalmumeet-eng.github.io/go/";
-const $ = (id) => document.getElementById(id);
-const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
-let key = null, links = [], editing = null;
+const API = "https://api.github.com/repos/irtijaalmumeet-eng/go/actions/workflows/link.yml", BASE = "https://irtijaalmumeet-eng.github.io/go/";
+const $ = (id) => document.getElementById(id), wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
+let key = null, links = [], editing = null, chosen = false, busy = false;
+const picked = new Set();
 try { key = localStorage.getItem("shortener-key"); } catch {}
 
-const api = (path, body) => fetch(API + path, { method: body ? "POST" : "GET", cache: "no-store", body: body && JSON.stringify(body),
-  headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" } });
-
-function say(text, link) {
-  const o = $("out"); o.hidden = false; o.textContent = "";
-  if (link) { const b = document.createElement("b"); b.textContent = link; o.append(b, " ", copyButton(link), document.createElement("br")); }
-  o.append(text);
-}
+function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
+function icon(name) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), u = document.createElementNS("http://www.w3.org/2000/svg", "use"); u.setAttribute("href", "#" + name); s.append(u); return s; }
+function iconButton(name, label, onclick) { const b = el("button", { type: "button", className: "icon", title: label, onclick }, icon(name)); b.setAttribute("aria-label", label); return b; }
 function copyButton(link) {
-  const b = document.createElement("button"); b.type = "button"; b.textContent = "Copy";
-  b.onclick = async () => { try { await navigator.clipboard.writeText(link); b.textContent = "Copied"; setTimeout(() => (b.textContent = "Copy"), 1500); } catch { prompt("Copy this link:", link); } };
+  const b = iconButton("copy", "Copy " + link, async () => { try { await navigator.clipboard.writeText(link); b.replaceChildren(icon("check")); setTimeout(() => b.replaceChildren(icon("copy")), 1500); } catch { prompt("Copy this link:", link); } });
   return b;
 }
-function show() { $("setup").hidden = !!key; $("make").hidden = !key; $("mine").hidden = !key; }
+function urlCell(link, text = link) { return el("div", { className: "cell" }, el("a", { href: link, textContent: text, title: link, target: "_blank", rel: "noopener" }), copyButton(link), iconButton("open", "Open " + link, () => open(link, "_blank", "noopener"))); }
+function say(text, link) { $("say").hidden = false; $("say").replaceChildren(...(link ? [el("b", {}, link), copyButton(link)] : []), el("span", {}, text)); }
+function ask(title, text, yes) {
+  $("askt").textContent = title; $("askp").textContent = text; $("yes").textContent = yes;
+  return new Promise((r) => { let ok = false; $("yes").onclick = () => { ok = true; $("ask").close(); }; $("no").onclick = () => $("ask").close(); $("ask").onclose = () => r(ok); $("ask").showModal(); $("no").focus(); });
+}
+
+function tab(name) {
+  for (const b of document.querySelectorAll("[data-tab]")) b.setAttribute("aria-selected", b.dataset.tab === name);
+  for (const s of document.querySelectorAll("[data-page]")) s.hidden = !key || s.dataset.page !== name;
+}
+for (const b of document.querySelectorAll("[data-tab]")) b.onclick = () => { if (editing && b.dataset.tab !== "create") stopEdit(); tab(b.dataset.tab); };
+function show() { $("setup").hidden = !!key; $("tabs").hidden = $("logout").hidden = !key; tab("links"); if (key) load(); }
+function forget() { key = null; try { localStorage.removeItem("shortener-key"); } catch {} picked.clear(); show(); }
 
 async function load() {
-  try { links = await (await fetch("links.json?t=" + Date.now())).json(); } catch { links = []; }
-  links.sort((a, b) => (b.created || "").localeCompare(a.created || "")); // newest first
+  try { links = await (await fetch("links.json?t=" + Date.now())).json(); } catch { say("Could not load your links. Reload the page to try again."); return; }
+  links.sort((a, b) => (b.created || "").localeCompare(a.created || ""));
+  for (const n of picked) if (!links.some((l) => l.name === n)) picked.delete(n);
   draw();
 }
-function button(text, click, cls) {
-  const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.onclick = click; if (cls) b.className = cls; return b;
+const matches = () => { const q = $("q").value.trim().toLowerCase(); return links.filter((l) => [l.name, l.to, ...l.sites, ...l.extra].join(" ").toLowerCase().includes(q)); };
+function head(table, all) {
+  const tr = el("tr");
+  if (all) { const c = el("input", { type: "checkbox", id: "pickall" }); c.setAttribute("aria-label", "Select all shown links"); c.onchange = () => { for (const l of matches()) c.checked ? picked.add(l.name) : picked.delete(l.name); draw(); }; tr.append(el("th", {}, c)); }
+  for (const t of ["#", "Link", "Short link", "Destination", "Type", "Pages", "Created", "Actions"]) tr.append(el("th", { textContent: t }));
+  table.replaceChildren(tr);
+}
+function row(l, i, pick) {
+  const tr = el("tr"), td = (label, kid, cls = "") => { const t = el("td", { className: cls }, kid); if (label) t.dataset.l = label; tr.append(t); };
+  if (pick) { const c = el("input", { type: "checkbox", checked: picked.has(l.name) }); c.setAttribute("aria-label", "Select " + l.name); c.onchange = () => { c.checked ? picked.add(l.name) : picked.delete(l.name); bar(); }; td("", c); }
+  const all = [...l.sites, ...l.extra], dest = el("div", {}, ...all.slice(0, 3).map((u) => urlCell(u, u.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))));
+  if (all.length > 3) dest.append(`and ${all.length - 3} more`);
+  td("", el("span", { className: "tag" }, String(i + 1)), "num"); td("", el("b", {}, l.name)); td("Short link", urlCell(BASE + l.name, "…/go/" + l.name)); td("Destination", dest);
+  td("Type", el("span", { className: "tag" }, l.pages > 1 || l.sites.length ? "Shared" : "Exact")); td("Pages", el("span", { className: "tag" }, String(l.pages)));
+  td("Created", l.created ? new Date(l.created).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "–", "date");
+  td("", el("div", { className: "cell" }, el("button", { type: "button", className: "pale", disabled: busy, onclick: () => startEdit(l) }, icon("edit"), "Edit"),
+    el("button", { type: "button", className: "palered", disabled: busy, onclick: () => remove([l.name]) }, icon("trash"), "Delete")));
+  return tr;
+}
+function fill(body, rows, message, span) { body.replaceChildren(...(rows.length ? rows : [el("tr", {}, el("td", { colSpan: span, className: "empty", textContent: message }))])); }
+function bar() {
+  const found = matches(), on = found.filter((l) => picked.has(l.name)).length, c = $("pickall");
+  c.checked = !!found.length && on === found.length; c.indeterminate = on > 0 && on < found.length;
+  $("delsel").lastElementChild.textContent = `Delete selected (${picked.size})`; $("delsel").disabled = busy || !picked.size; $("delall").disabled = busy || !links.length; $("go").disabled = $("cancel").disabled = busy;
 }
 function draw() {
-  const q = $("q").value.trim().toLowerCase();
-  const found = links.filter((l) => [l.name, ...(l.sites || []), ...(l.extra || []), l.to].join(" ").toLowerCase().includes(q));
-  $("count").textContent = `(${q ? found.length + " of " : ""}${links.length})`;
-  $("list").textContent = found.length ? "" : links.length ? "No link matches your search." : "No links yet.";
-  for (const l of found) {
-    const li = document.createElement("li"), a = document.createElement("a"), s = document.createElement("small"), acts = document.createElement("div");
-    a.href = a.textContent = BASE + l.name; a.target = "_blank"; a.rel = "noopener";
-    s.textContent = l.to + (l.pages > 1 ? ` · shared between ${l.pages} pages` : "") + (l.created ? " · " + new Date(l.created).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "");
-    let sure = false;
-    const del = button("Delete", async () => {
-      if (!sure) { sure = true; del.textContent = "Really delete?"; setTimeout(() => { sure = false; del.textContent = "Delete"; }, 4000); return; }
-      del.disabled = true; say("Deleting… this takes about a minute.");
-      if (editing && editing.name === l.name) stopEdit();
-      if (await run({ action: "delete", name: l.name }, (now) => !now.some((x) => x.name === l.name))) say("Deleted.");
-      load();
-    }, "danger");
-    acts.className = "acts"; acts.append(copyButton(BASE + l.name), button("Edit", () => startEdit(l)), del);
-    li.append(a, s, acts); $("list").append(li);
-  }
+  $("total").textContent = links.length;
+  fill($("list"), matches().map((l, i) => row(l, i, true)), links.length ? "No link matches your search." : "No links yet. Open Create link to make your first one.", 9);
+  fill($("latest"), links.slice(0, 5).map((l, i) => row(l, i)), "No links yet.", 8);
+  const week = links.filter((l) => Date.now() - Date.parse(l.created) < 7 * 864e5).length, hosts = new Set(links.flatMap((l) => [...l.sites, ...l.extra].map((u) => new URL(u).host.replace(/^www\./, ""))));
+  $("stats").replaceChildren(...[[links.length, "Short links"], [week, "Created in the last 7 days"], [hosts.size, "Websites"], [links.filter((l) => l.sites.length).length, "Links shared between pages"]].map(([n, t]) => el("div", {}, el("b", {}, String(n)), el("span", {}, t))));
+  bar();
 }
-function startEdit(l) {
-  editing = l; chosen = true;
-  $("title").textContent = "Edit " + l.name; $("go").textContent = "Save changes"; $("cancel").hidden = false; $("opt").hidden = true; $("out").hidden = true;
-  $("url").value = [...l.sites, ...l.extra].join("\n"); $("name").value = l.name;
-  document.querySelector(`[name=mode][value=${l.sites.length ? "rotate" : "exact"}]`).checked = true;
-  scrollTo({ top: 0, behavior: "smooth" }); $("url").focus({ preventScroll: true });
-}
-function stopEdit() {
-  editing = null; chosen = false; $("make").reset();
-  $("title").textContent = "Shorten a link"; $("go").textContent = "Shorten"; $("cancel").hidden = true; $("opt").hidden = false;
-}
-$("cancel").onclick = stopEdit;
-$("q").oninput = draw;
-$("find").onsubmit = (e) => { e.preventDefault(); draw(); };
+$("q").oninput = draw; $("find").onsubmit = (e) => { e.preventDefault(); draw(); };
 
-// Starts the GitHub job and waits until the site is updated.
+async function remove(names, all) {
+  if (!(await ask(all ? `Delete all ${names.length} links?` : names.length > 1 ? `Delete ${names.length} links?` : `Delete ${names[0]}?`, "These short links stop working for everyone. This cannot be undone." + (names.length > 1 && names.length < 9 ? " Links: " + names.join(", ") : ""), "Delete"))) return;
+  say("Deleting… this takes about a minute.");
+  if (await run({ action: "delete", name: names.join(" ") }, (now) => !now.some((l) => names.includes(l.name)))) say(names.length > 1 ? `${names.length} links deleted.` : "Link deleted.");
+  load();
+}
+$("delsel").onclick = () => remove([...picked]);
+$("delall").onclick = () => remove(links.map((l) => l.name), true);
+
+// Starts the GitHub job, then waits until the website shows the result.
 async function run(inputs, finished) {
-  let r;
+  busy = true; draw();
+  try { return await job(inputs, finished); } finally { busy = false; draw(); }
+}
+async function job(inputs, finished) {
   const since = Date.now() - 60000;
+  const api = (path, body) => fetch(API + path, { method: body ? "POST" : "GET", cache: "no-store", body: body && JSON.stringify(body), headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" } });
+  let r;
   try { r = await api("/dispatches", { ref: "main", inputs }); } catch { say("Could not reach GitHub. Check your internet and try again."); return false; }
-  if (r.status === 401) { forget(); say("That key is wrong or has expired. Please add a new one."); return false; }
+  if (r.status === 401) { forget(); say("That key is wrong or has expired. Please log in with a new one."); return false; }
   if (!r.ok) { say(`GitHub refused (${r.status}). Check that the key can use the "go" repository with Actions set to Read and write.`); return false; }
   for (let i = 0; i < 60; i++) {
     await wait(5);
     try {
-      const now = await (await fetch("links.json?t=" + Date.now())).json();
-      if (finished(now)) return true;
-      const job = (await (await api("/runs?event=workflow_dispatch&per_page=10")).json()).workflow_runs
-        .find((x) => x.display_title.startsWith(`${inputs.action} ${inputs.name} `) && Date.parse(x.created_at) > since);
-      if (job && job.conclusion && job.conclusion !== "success") { say("That did not work. If you chose to share visitors between all pages, the website may have no page list; paste its page links instead, separated by spaces."); return false; }
+      if (finished(await (await fetch("links.json?t=" + Date.now())).json())) return true;
+      const j = (await (await api("/runs?event=workflow_dispatch&per_page=10")).json()).workflow_runs.find((x) => x.display_title.startsWith(`${inputs.action} ${inputs.name} `) && Date.parse(x.created_at) > since);
+      if (j && j.conclusion && j.conclusion !== "success") { say("That did not work. If you chose to share visitors between all pages, the website may have no page list; paste its page links instead, separated by spaces."); return false; }
     } catch {}
   }
-  say("This is taking longer than usual. Reload this page in a few minutes.");
-  return false;
+  say("This is taking longer than usual. Reload this page in a few minutes."); return false;
 }
-function forget() { key = null; try { localStorage.removeItem("shortener-key"); } catch {} show(); }
 
-$("setup").onsubmit = (e) => { e.preventDefault(); key = $("key").value.trim(); $("key").value = ""; try { localStorage.setItem("shortener-key", key); } catch {} $("out").hidden = true; show(); load(); };
-$("forget").onclick = forget;
+const setMode = (m) => (document.querySelector(`[name=mode][value=${m}]`).checked = true);
+function startEdit(l) {
+  editing = l; chosen = true; tab("create"); $("say").hidden = true;
+  $("title").textContent = "Edit " + l.name; $("go").textContent = "Save changes"; $("cancel").hidden = false; $("opt").hidden = true;
+  $("url").value = [...l.sites, ...l.extra].join("\n"); $("name").value = l.name; setMode(l.sites.length ? "rotate" : "exact"); $("url").focus();
+}
+function stopEdit() { editing = null; chosen = false; $("make").reset(); $("title").textContent = $("go").textContent = "Create link"; $("cancel").hidden = true; $("opt").hidden = false; }
+$("cancel").onclick = () => { stopEdit(); tab("links"); };
 $("make").onsubmit = async (e) => {
-  e.preventDefault();
-  const website = $("url").value.trim(), mode = document.querySelector("[name=mode]:checked").value;
-  let name = $("name").value.trim().toLowerCase();
+  e.preventDefault(); if (busy) return;
+  const website = $("url").value.trim(), mode = document.querySelector("[name=mode]:checked").value, was = editing;
+  let name = $("name").value.trim().toLowerCase() || (was ? was.name : "");
   if (name && !/^[a-z0-9][a-z0-9-]{0,39}$/.test(name)) return say("Use only letters, numbers and - in the short name.");
-  const was = editing;
-  if (was && !name) name = was.name;
-  if (links.some((l) => l.name === name && l !== was)) return say("That short name is already used. Choose another one.");
+  if (links.some((l) => l.name === name && l.name !== (was && was.name))) return say("That short name is already used. Choose another one.");
   if (!name) do name = [...crypto.getRandomValues(new Uint8Array(5))].map((b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join(""); while (links.some((l) => l.name === name));
-  $("go").disabled = $("cancel").disabled = true; say(was ? "Saving… this takes about a minute." : "Making your link… this takes about a minute.");
-  const inputs = was ? { action: "edit", name: was.name, newname: name, website, mode } : { action: "add", name, website, mode };
-  const ok = await run(inputs, (now) => now.some((l) => l.name === name && (!was || l.updated !== was.updated)));
-  $("go").disabled = $("cancel").disabled = false;
-  if (ok) { say(was ? "Changes saved. People who opened this link recently may get the old version for up to 10 minutes." : "Your link is ready.", BASE + name); stopEdit(); load(); }
+  say(was ? "Saving… this takes about a minute." : "Making your link… this takes about a minute.");
+  const ok = await run(was ? { action: "edit", name: was.name, newname: name, website, mode } : { action: "add", name, website, mode }, (now) => now.some((l) => l.name === name && (!was || l.updated !== was.updated)));
+  if (ok) { say(was ? "Changes saved. People who opened this link recently may get the old version for up to 10 minutes." : "Your link is ready.", BASE + name); stopEdit(); $("q").value = ""; tab("links"); load(); }
 };
 // A home page address means "share visitors", unless you choose otherwise.
-let chosen = false;
 for (const x of document.querySelectorAll("[name=mode]")) x.onclick = () => (chosen = true);
-$("url").oninput = () => {
-  if (chosen) return;
-  let home = false;
-  try { const v = $("url").value.trim(); home = new URL(/^https?:/i.test(v) ? v : "https://" + v).pathname === "/"; } catch {}
-  document.querySelector(`[name=mode][value=${home ? "rotate" : "exact"}]`).checked = true;
-};
+$("url").oninput = () => { if (chosen) return; let home = false; try { const v = $("url").value.trim(); home = new URL(/^https?:/i.test(v) ? v : "https://" + v).pathname === "/"; } catch {} setMode(home ? "rotate" : "exact"); };
+
+$("setup").onsubmit = (e) => { e.preventDefault(); key = $("key").value.trim(); $("key").value = ""; try { localStorage.setItem("shortener-key", key); } catch {} $("say").hidden = true; show(); };
+$("logout").onclick = async () => { if (await ask("Log out?", "Your key is removed from this browser. You need it, or a new one, to log in again.", "Log out")) forget(); };
 $("base").textContent = BASE.replace("https://", "");
-show(); if (key) load();
+head(document.querySelector("[data-page=links] thead"), true); head(document.querySelector("[data-page=overview] thead")); show();
 </script></body></html>
