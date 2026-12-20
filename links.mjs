@@ -82,11 +82,7 @@ async function build(name, link) {
   for (const site of link.sites) {
     const got = (await collect(site)).filter((u) => !SKIP.test(new URL(u).pathname));
     console.log(`${site}: ${got.length} pages`);
-    for (const g of got) {
-      const u = new URL(g);
-      new URL(site).searchParams.forEach((v, k) => u.searchParams.set(k, v)); // keep tags such as ?ai=865
-      pages.add(u.href);
-    }
+    got.forEach((u) => pages.add(u));
   }
   return [...pages];
 }
@@ -147,8 +143,9 @@ if (ACTION === "refresh") {
     if (MODE === "exact" && exists(name)) fail("That short name is already used.");
     const link = exists(name) ? read(name) : { sites: [], extra: [] };
     // "rotate" with a bare website collects its pages; every other link is used exactly as typed.
-    for (const u of urls) {
+    for (let u of urls) {
       const list = MODE === "rotate" && new URL(u).pathname === "/" ? link.sites : link.extra;
+      if (list === link.sites) u = new URL("/", u).href; // tags such as ?ai=1 can send visitors to the home page
       if (!list.includes(u)) list.push(u);
     }
     const pages = await build(name, link);
