@@ -1,37 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Opening…</title>
-</head>
-<body>
-<p id="m">Opening…</p>
-<noscript>Please turn on JavaScript to open this link.</noscript>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>&#8203;</title>
 <script>
-const KEY = "rot:" + location.pathname;
-const KEEP_HOURS = 24; // the same person keeps the same page this long (0 = change every time)
-(async () => {
-  try {
-    const pages = await (await fetch("pages.json", { cache: "no-cache" })).json();
-    if (!pages.length) throw 0;
-    let page = null;
-    try {
-      const old = JSON.parse(localStorage.getItem(KEY));
-      if (old && Date.now() - old.t < KEEP_HOURS * 3600e3 && pages.includes(old.u)) page = old.u;
-    } catch {}
-    if (!page) {
-      page = pages[Math.floor(Math.random() * pages.length)];
-      try { localStorage.setItem(KEY, JSON.stringify({ u: page, t: Date.now() })); } catch {}
-    }
-    const to = new URL(page);
-    new URLSearchParams(location.search).forEach((v, k) => to.searchParams.set(k, v));
-    location.replace(to.href);
-  } catch {
-    document.getElementById("m").textContent = "This link is not ready yet. Please try again soon.";
+(function () {
+  var pages = ["https://nextlifehope.com/cheap-full-coverage-car-insurance/?ai=865","https://nextlifehope.com/term-life-insurance-rates/?ai=865","https://nextlifehope.com/private-health-insurance-plans/?ai=865","https://nextlifehope.com/auto-insurance-companies/?ai=865","https://nextlifehope.com/no-medical-exam-life-insurance/?ai=865","https://nextlifehope.com/short-term-health-insurance/?ai=865","https://nextlifehope.com/cost-of-sr-22-insurance/?ai=865","https://nextlifehope.com/whole-life-insurance-vs-term-life/?ai=865","https://nextlifehope.com/family-health-insurance-plans/?ai=865","https://nextlifehope.com/commercial-auto-insurance-rates/?ai=865","https://nextlifehope.com/final-expense-insurance-for-seniors/?ai=865","https://nextlifehope.com/medicare-advantage-plans/?ai=865","https://nextlifehope.com/full-coverage-vs-liability-car-insurance/?ai=865","https://nextlifehope.com/term-life-insurance-policies/?ai=865","https://nextlifehope.com/supplemental-health-insurance/?ai=865","https://nextlifehope.com/cheapest-car-insurance-quotes/?ai=865","https://nextlifehope.com/guaranteed-issue-life-insurance/?ai=865","https://nextlifehope.com/dental-insurance-plans/?ai=865","https://nextlifehope.com/gap-insurance-coverage/?ai=865","https://nextlifehope.com/universal-life-insurance/?ai=865","https://nextlifehope.com/critical-illness-insurance/?ai=865","https://nextlifehope.com/usage-based-car-insurance/?ai=865","https://nextlifehope.com/affordable-life-insurance-quotes/?ai=865","https://nextlifehope.com/health-insurance-marketplace-plans/?ai=865","https://nextlifehope.com/non-owner-car-insurance/?ai=865","https://nextlifehope.com/mortgage-protection-life-insurance/?ai=865","https://nextlifehope.com/vision-insurance-plans/?ai=865","https://nextlifehope.com/bundled-home-and-auto-insurance/?ai=865","https://nextlifehope.com/best-life-insurance-companies/?ai=865","https://nextlifehope.com/cobra-vs-marketplace-health-insurance/?ai=865","https://nextlifehope.com/cheap-term-life-insurance-rates/?ai=865","https://nextlifehope.com/affordable-dental-insurance-plans/?ai=865","https://nextlifehope.com/top-short-term-health-insurance-self-employed/?ai=865","https://nextlifehope.com/top-health-insurance-plans/?ai=865","https://nextlifehope.com/affordable-dental-insurance-plans-2/?ai=865","https://nextlifehope.com/preventive-care-covered-by-health-insurance/?ai=865","https://nextlifehope.com/family-health-insurance-plan/?ai=865","https://nextlifehope.com/best-low-deductible-health-insurance/?ai=865","https://nextlifehope.com/choosing-a-health-insurance-plan/?ai=865","https://nextlifehope.com/health-insurance-premiums-deductibles-and-copays/?ai=865","https://nextlifehope.com/health-insurance-for-self-employed-2027/?ai=865","https://nextlifehope.com/health-insurance-for-remote-workers/?ai=865","https://nextlifehope.com/hmo-vs-ppo-vs-epo-health-insurance/?ai=865","https://nextlifehope.com/factors-affect-life-insurance-premium-rates/?ai=865","https://nextlifehope.com/term-vs-whole-life-insurance-usa/?ai=865","https://nextlifehope.com/affordable-life-insurance-with-pre-existing-conditions/?ai=865","https://nextlifehope.com/life-insurance-for-young-families/?ai=865","https://nextlifehope.com/term-life-insurance-policy-riders/?ai=865","https://nextlifehope.com/term-life-vs-whole-life-insurance/?ai=865","https://nextlifehope.com/universal-life-insurance-cash-value-strategies/?ai=865","https://nextlifehope.com/guaranteed-issue-life-insurance-guide/?ai=865","https://nextlifehope.com/indexed-universal-life-insurance-growth/?ai=865","https://nextlifehope.com/living-benefits-in-whole-life-insurance/?ai=865","https://nextlifehope.com/single-premium-whole-life-insurance-cash-value/?ai=865","https://nextlifehope.com/waiver-of-premium-rider-whole-life-insurance/?ai=865","https://nextlifehope.com/variable-universal-life-insurance-investment-growth/?ai=865","https://nextlifehope.com/convertible-term-life-insurance/?ai=865","https://nextlifehope.com/custom-whole-life-insurance-cash-value/?ai=865","https://nextlifehope.com/limited-pay-whole-life-insurance-cash-value-strategies/?ai=865","https://nextlifehope.com/graded-benefit-life-insurance-final-expense/?ai=865","https://nextlifehope.com/return-of-premium-term-life-insurance/?ai=865","https://nextlifehope.com/survivorship-life-insurance-second-to-die-guide/?ai=865","https://nextlifehope.com/mortgage-protection-life-insurance-guide/?ai=865","https://nextlifehope.com/joint-first-to-die-life-insurance-guide/?ai=865","https://nextlifehope.com/child-life-insurance-policies-beginners-guide/?ai=865","https://nextlifehope.com/buy-sell-agreements-life-insurance-business-partners/?ai=865","https://nextlifehope.com/decreasing-term-life-insurance-beginners-guide/?ai=865","https://nextlifehope.com/no-medical-exam-life-insurance-accelerated-underwriting/?ai=865"], key = "rot:" + location.pathname, keepHours = 24, page, old; // keepHours: same person, same page
+  try { old = JSON.parse(localStorage.getItem(key)); } catch (e) {}
+  if (old && Date.now() - old.t < keepHours * 3600e3 && pages.indexOf(old.u) >= 0) page = old.u;
+  else {
+    page = pages[Math.floor(Math.random() * pages.length)];
+    try { localStorage.setItem(key, JSON.stringify({ u: page, t: Date.now() })); } catch (e) {}
   }
+  var to = new URL(page);
+  new URLSearchParams(location.search).forEach(function (v, k) { to.searchParams.set(k, v); });
+  location.replace(to.href);
 })();
-</script>
-</body>
-</html>
+</script></head><body><noscript><a href="https://nextlifehope.com/cheap-full-coverage-car-insurance/?ai=865">Continue</a></noscript></body></html>
