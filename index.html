@@ -45,13 +45,11 @@ dialog{border:0;border-radius:14px;padding:24px;max-width:420px;color:var(--ink)
 
 <form class="card form" id="setup" style="margin:28px auto" hidden>
   <h2 id="lt"></h2><p class="sub" id="lp"></p>
-  <label class="f" for="user">Username</label><input id="user" required autocomplete="username" autocapitalize="off" spellcheck="false">
-  <label class="f" for="pass">Password</label><input type="password" id="pass" required autocomplete="current-password">
-  <div id="new"><label class="f" for="pass2">Password again</label><input type="password" id="pass2" autocomplete="new-password">
+  <label class="f" for="pass">Password</label><input type="password" id="pass" required autocomplete="current-password"><label style="display:block;margin-top:10px"><input type="checkbox" id="see" style="vertical-align:-3px"> Show password</label>
   <div id="keybox"><label class="f" for="key">GitHub key</label><input type="password" id="key" autocomplete="off">
   <details><summary>I don't have a key</summary><ol>
   <li><a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=Link+shortener&description=Creates+my+short+links&target_name=irtijaalmumeet-eng&expires_in=365&actions=write">Open GitHub's key page</a></li>
-  <li>Under "Repository access", choose <b>Only select repositories</b> and pick <b>go</b></li><li>Check that "Actions" is <b>Read and write</b>, press Generate, and paste the key above</li></ol></details></div></div>
+  <li>Under "Repository access", choose <b>Only select repositories</b> and pick <b>go</b></li><li>Check that "Actions" is <b>Read and write</b>, press Generate, and paste the key above</li></ol></details></div>
   <p><button class="main" id="enter"></button> <button type="button" id="forgot">Forgot password</button></p>
 </form>
 
@@ -75,22 +73,22 @@ const API = "https://api.github.com/repos/irtijaalmumeet-eng/go/actions/workflow
 const $ = (id) => document.getElementById(id), wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 let key = null, links = [], editing = null, chosen = false, busy = false;
 const picked = new Set();
-// The GitHub key is stored encrypted with the username and password. The password itself is never saved or sent.
+// The GitHub key is stored encrypted with the password. The password itself is never saved or sent.
 const store = (area, name, value) => { try { if (value === undefined) return area().getItem(name); value === null ? area().removeItem(name) : area().setItem(name, value); } catch {} return null; };
 const local = () => localStorage, session = () => sessionStorage;
 const b64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))), unb64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
-async function lockKey(user, pass, salt) {
-  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(user.trim().toLowerCase() + "\n" + pass), "PBKDF2", false, ["deriveKey"]);
+async function lockKey(pass, salt) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
   return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", iterations: 600000, salt }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
-async function saveLogin(user, pass, secret) {
+async function saveLogin(pass, secret) {
   const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await lockKey(user, pass, salt), new TextEncoder().encode(secret));
+  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await lockKey(pass, salt), new TextEncoder().encode(secret));
   localStorage.setItem("shortener-login", JSON.stringify({ salt: b64(salt), iv: b64(iv), data: b64(data) }));
 }
-async function openLogin(user, pass) {
+async function openLogin(pass) {
   const x = JSON.parse(store(local, "shortener-login"));
-  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(x.iv) }, await lockKey(user, pass, unb64(x.salt)), unb64(x.data)));
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(x.iv) }, await lockKey(pass, unb64(x.salt)), unb64(x.data)));
 }
 const hasLogin = () => !!store(local, "shortener-login"), oldKey = () => store(local, "shortener-key");
 if (hasLogin()) key = store(session, "shortener-open");
@@ -119,11 +117,11 @@ function lock() { key = null; store(session, "shortener-open", null); picked.cle
 function forget() { store(local, "shortener-key", null); store(local, "shortener-login", null); lock(); }
 function loginForm() {
   const known = hasLogin(), old = !!oldKey();
-  $("lt").textContent = known ? "Log in" : "Create your login";
-  $("lp").textContent = known ? "Enter your username and password." : old ? "Choose a username and password. Your GitHub key is already here and will be locked with them." : "Set this up once on each device. Your GitHub key is locked with your password.";
-  $("new").hidden = known; $("keybox").hidden = old; $("forgot").hidden = !known;
-  $("pass2").required = !known; $("key").required = !known && !old; $("pass").minLength = known ? 0 : 8; $("pass").autocomplete = known ? "current-password" : "new-password";
-  $("enter").textContent = known ? "Log in" : "Create login"; $("enter").disabled = false;
+  $("see").checked = false; $("pass").type = "password"; $("lt").textContent = known ? "Log in" : "Choose a password";
+  $("lp").textContent = known ? "Enter your password." : old ? "You will use it to log in on this device. At least 8 characters." : "Set this up once on each device. At least 8 characters.";
+  $("keybox").hidden = known || old; $("forgot").hidden = !known;
+  $("key").required = !known && !old; $("pass").minLength = known ? 0 : 8; $("pass").autocomplete = known ? "current-password" : "new-password";
+  $("enter").textContent = known ? "Log in" : "Save password"; $("enter").disabled = false;
 }
 
 async function load() {
@@ -186,7 +184,7 @@ async function job(inputs, finished) {
   const api = (path, body) => fetch(API + path, { method: body ? "POST" : "GET", cache: "no-store", body: body && JSON.stringify(body), headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" } });
   let r;
   try { r = await api("/dispatches", { ref: "main", inputs }); } catch { say("Could not reach GitHub. Check your internet and try again."); return false; }
-  if (r.status === 401) { forget(); say("That key is wrong or has expired. Please create your login again with a new key."); return false; }
+  if (r.status === 401) { forget(); say("That key is wrong or has expired. Please set your password again with a new key."); return false; }
   if (!r.ok) { say(`GitHub refused (${r.status}). Check that the key can use the "go" repository with Actions set to Read and write.`); return false; }
   for (let i = 0; i < 60; i++) {
     await wait(5);
@@ -224,17 +222,17 @@ $("url").oninput = () => { if (chosen) return; let home = false; try { const v =
 
 $("setup").onsubmit = async (e) => {
   e.preventDefault();
-  const user = $("user").value, pass = $("pass").value, known = hasLogin();
-  if (!known && pass !== $("pass2").value) return say("The two passwords are not the same.");
+  const pass = $("pass").value, known = hasLogin();
   $("enter").disabled = true;
   let secret;
   try {
-    if (known) secret = await openLogin(user, pass);
-    else { secret = oldKey() || $("key").value.trim(); await saveLogin(user, pass, secret); store(local, "shortener-key", null); }
-  } catch { $("enter").disabled = false; $("pass").value = ""; return say(known ? "Wrong username or password." : "This browser could not save your login. Turn off private browsing and try again."); }
+    if (known) secret = await openLogin(pass);
+    else { secret = oldKey() || $("key").value.trim(); await saveLogin(pass, secret); store(local, "shortener-key", null); }
+  } catch { $("enter").disabled = false; $("pass").value = ""; return say(known ? "Wrong password." : "This browser could not save your login. Turn off private browsing and try again."); }
   key = secret; store(session, "shortener-open", key); e.target.reset(); $("say").hidden = true; show();
 };
-$("forgot").onclick = async () => { if (await ask("Reset your login?", "Your password cannot be recovered. You will create a new login and need a GitHub key. Your links stay as they are.", "Reset login")) forget(); };
+$("see").onchange = () => ($("pass").type = $("see").checked ? "text" : "password");
+$("forgot").onclick = async () => { if (await ask("Reset your password?", "Your password cannot be recovered. You will choose a new one and need a GitHub key. Your links stay as they are.", "Reset password")) forget(); };
 $("logout").onclick = () => { $("say").hidden = true; lock(); };
 $("base").textContent = BASE.replace("https://", "");
 head(document.querySelector("[data-page=links] thead"), true); head(document.querySelector("[data-page=overview] thead")); show();
