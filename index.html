@@ -27,7 +27,7 @@ td button{padding:8px 11px}td a{color:#0b5cad;text-decoration:none;overflow-wrap
 .empty{padding:34px;text-align:center;color:var(--soft)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:18px 0 28px}.stats div{background:var(--tint);border-radius:12px;padding:16px 18px}.stats b{display:block;font-size:1.9rem;line-height:1.2}.stats span{color:var(--soft)}
 .form{max-width:640px}.form label.f{display:block;font-weight:600;margin:18px 0 5px}.alias{display:flex;align-items:center;gap:8px}.alias input{flex:1}fieldset{border:0;padding:0;margin:18px 0}fieldset label{display:block;margin:8px 0}
-#say{display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:#fff;border-left:5px solid #1a9a94;border-radius:10px;padding:13px 16px;margin-bottom:18px}#say b{overflow-wrap:anywhere}
+#say{position:sticky;top:12px;z-index:5;box-shadow:0 4px 18px #0005;display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:#fff;border-left:5px solid #1a9a94;border-radius:10px;padding:13px 16px;margin-bottom:18px}#say b{overflow-wrap:anywhere}
 dialog{border:0;border-radius:14px;padding:24px;max-width:420px;color:var(--ink)}dialog::backdrop{background:#0009}dialog div{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}dialog p{margin:8px 0 0;overflow-wrap:anywhere}
 @media(max-width:760px){.wrap{padding:20px 12px 40px}.card{padding:18px 14px}header p{display:none}nav{padding:6px;gap:2px}nav button{padding:9px 10px;flex:1}nav svg{display:none}.alias{display:block}
  .table{border:0;overflow:visible}thead{display:none}table,tbody,tr,td{display:block}tr{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px}td{border:0;padding:5px 0}td[data-l]::before{content:attr(data-l);display:block;font-size:.78rem;color:var(--soft)}td.num{display:none}.cell a{max-width:none;flex:1}}
@@ -73,7 +73,7 @@ dialog{border:0;border-radius:14px;padding:24px;max-width:420px;color:var(--ink)
 const API = "https://api.github.com/repos/irtijaalmumeet-eng/go/actions/workflows/link.yml", BASE = "https://irtijaalmumeet-eng.github.io/go/";
 const $ = (id) => document.getElementById(id), wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 let key = null, links = [], editing = null, chosen = false, busy = false;
-const picked = new Set();
+const picked = new Set(), gone = JSON.parse((() => { try { return sessionStorage.getItem("shortener-gone"); } catch {} })() || "{}"); // links deleted just now
 // The GitHub key is stored encrypted with the password. The password itself is never saved or sent.
 const store = (area, name, value) => { try { if (value === undefined) return area().getItem(name); value === null ? area().removeItem(name) : area().setItem(name, value); } catch {} return null; };
 const local = () => localStorage, session = () => sessionStorage;
@@ -127,6 +127,7 @@ function loginForm() {
 
 async function load() {
   try { links = await (await fetch("links.json?t=" + Date.now())).json(); } catch { say("Could not load your links. Reload the page to try again."); return; }
+  links = links.filter((l) => !gone[l.name] || gone[l.name] < Date.now() - 600000 || Date.parse(l.created) > gone[l.name]);
   links.sort((a, b) => (b.created || "").localeCompare(a.created || ""));
   for (const n of picked) if (!links.some((l) => l.name === n)) picked.delete(n);
   draw();
@@ -147,14 +148,14 @@ function row(l, i, pick) {
   td("Type", el("span", { className: "tag" }, l.pages > 1 || l.sites.length ? "Shared" : "Exact")); td("Pages", el("span", { className: "tag" }, String(l.pages)));
   td("Created", l.created ? new Date(l.created).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "–", "date");
   td("", el("div", { className: "cell" }, el("button", { type: "button", className: "pale", disabled: busy, onclick: () => startEdit(l) }, icon("edit"), "Edit"),
-    el("button", { type: "button", className: "palered", disabled: busy, onclick: () => remove([l.name]) }, icon("trash"), "Delete")));
+    el("button", { type: "button", className: "palered", onclick: () => remove([l.name]) }, icon("trash"), "Delete")));
   return tr;
 }
 function fill(body, rows, message, span) { body.replaceChildren(...(rows.length ? rows : [el("tr", {}, el("td", { colSpan: span, className: "empty", textContent: message }))])); }
 function bar() {
   const found = matches(), on = found.filter((l) => picked.has(l.name)).length, c = $("pickall");
   c.checked = !!found.length && on === found.length; c.indeterminate = on > 0 && on < found.length;
-  $("delsel").lastElementChild.textContent = `Delete selected (${picked.size})`; $("delsel").disabled = busy || !picked.size; $("delall").disabled = busy || !links.length; $("go").disabled = $("cancel").disabled = busy;
+  $("delsel").lastElementChild.textContent = `Delete selected (${picked.size})`; $("delsel").disabled = !picked.size; $("delall").disabled = !links.length; $("go").disabled = $("cancel").disabled = busy;
 }
 function draw() {
   $("total").textContent = links.length;
@@ -168,17 +169,25 @@ $("q").oninput = draw; $("find").onsubmit = (e) => { e.preventDefault(); draw();
 
 async function remove(names, all) {
   if (!(await ask(all ? `Delete all ${names.length} links?` : names.length > 1 ? `Delete ${names.length} links?` : `Delete ${names[0]}?`, "These short links stop working for everyone. This cannot be undone." + (names.length > 1 && names.length < 9 ? " Links: " + names.join(", ") : ""), "Delete"))) return;
-  say("Deleting… this takes about a minute.");
-  if (await run({ action: "delete", name: names.join(" ") }, (now) => !now.some((l) => names.includes(l.name)))) say(names.length > 1 ? `${names.length} links deleted.` : "Link deleted.");
+  // Take them off the table now; GitHub finishes in the background.
+  for (const n of names) { gone[n] = Date.now(); picked.delete(n); }
+  store(session, "shortener-gone", JSON.stringify(gone));
+  links = links.filter((l) => !names.includes(l.name)); draw();
+  const what = names.length > 1 ? `${names.length} links` : names[0];
+  say(`Deleted ${what}. The short ${names.length > 1 ? "links stop" : "link stops"} working in about a minute. Keep this page open until then.`);
+  if (await run({ action: "delete", name: names.join(" ") }, (now) => !now.some((l) => names.includes(l.name)))) say(`Done. ${what} fully deleted.`);
+  else { for (const n of names) delete gone[n]; store(session, "shortener-gone", JSON.stringify(gone)); }
   load();
 }
 $("delsel").onclick = () => remove([...picked]);
 $("delall").onclick = () => remove(links.map((l) => l.name), true);
 
 // Starts the GitHub job, then waits until the website shows the result.
-async function run(inputs, finished) {
-  busy = true; draw();
-  try { return await job(inputs, finished); } finally { busy = false; draw(); }
+let waiting = 0, chain = Promise.resolve();
+function run(inputs, finished) { // one job at a time, in order
+  busy = ++waiting > 0; draw();
+  const mine = chain.then(() => job(inputs, finished)).catch(() => false).finally(() => { busy = --waiting > 0; draw(); });
+  chain = mine; return mine;
 }
 async function job(inputs, finished) {
   const since = Date.now() - 60000;
