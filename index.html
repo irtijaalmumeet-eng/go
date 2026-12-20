@@ -44,12 +44,15 @@ dialog{border:0;border-radius:14px;padding:24px;max-width:420px;color:var(--ink)
 <div id="say" role="status" hidden></div>
 
 <form class="card form" id="setup" style="margin:28px auto" hidden>
-  <h2>Log in</h2><p class="sub">Your GitHub key is kept only in this browser.</p>
-  <label class="f" for="key">GitHub key</label><input type="password" id="key" required autocomplete="off">
-  <p><button class="main">Log in</button></p>
+  <h2 id="lt"></h2><p class="sub" id="lp"></p>
+  <label class="f" for="user">Username</label><input id="user" required autocomplete="username" autocapitalize="off" spellcheck="false">
+  <label class="f" for="pass">Password</label><input type="password" id="pass" required autocomplete="current-password">
+  <div id="new"><label class="f" for="pass2">Password again</label><input type="password" id="pass2" autocomplete="new-password">
+  <div id="keybox"><label class="f" for="key">GitHub key</label><input type="password" id="key" autocomplete="off">
   <details><summary>I don't have a key</summary><ol>
   <li><a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=Link+shortener&description=Creates+my+short+links&target_name=irtijaalmumeet-eng&expires_in=365&actions=write">Open GitHub's key page</a></li>
-  <li>Under "Repository access", choose <b>Only select repositories</b> and pick <b>go</b></li><li>Check that "Actions" is <b>Read and write</b>, press Generate, and paste the key above</li></ol></details>
+  <li>Under "Repository access", choose <b>Only select repositories</b> and pick <b>go</b></li><li>Check that "Actions" is <b>Read and write</b>, press Generate, and paste the key above</li></ol></details></div></div>
+  <p><button class="main" id="enter"></button> <button type="button" id="forgot">Forgot password</button></p>
 </form>
 
 <section class="card" data-page="overview" hidden><h2>Overview</h2><div class="stats" id="stats"></div><h2>Latest links</h2><p class="sub">Your five newest links.</p><div class="table"><table><thead></thead><tbody id="latest"></tbody></table></div></section>
@@ -72,7 +75,25 @@ const API = "https://api.github.com/repos/irtijaalmumeet-eng/go/actions/workflow
 const $ = (id) => document.getElementById(id), wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 let key = null, links = [], editing = null, chosen = false, busy = false;
 const picked = new Set();
-try { key = localStorage.getItem("shortener-key"); } catch {}
+// The GitHub key is stored encrypted with the username and password. The password itself is never saved or sent.
+const store = (area, name, value) => { try { if (value === undefined) return area().getItem(name); value === null ? area().removeItem(name) : area().setItem(name, value); } catch {} return null; };
+const local = () => localStorage, session = () => sessionStorage;
+const b64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))), unb64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+async function lockKey(user, pass, salt) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(user.trim().toLowerCase() + "\n" + pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", iterations: 600000, salt }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function saveLogin(user, pass, secret) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await lockKey(user, pass, salt), new TextEncoder().encode(secret));
+  localStorage.setItem("shortener-login", JSON.stringify({ salt: b64(salt), iv: b64(iv), data: b64(data) }));
+}
+async function openLogin(user, pass) {
+  const x = JSON.parse(store(local, "shortener-login"));
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(x.iv) }, await lockKey(user, pass, unb64(x.salt)), unb64(x.data)));
+}
+const hasLogin = () => !!store(local, "shortener-login"), oldKey = () => store(local, "shortener-key");
+if (hasLogin()) key = store(session, "shortener-open");
 
 function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
 function icon(name) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), u = document.createElementNS("http://www.w3.org/2000/svg", "use"); u.setAttribute("href", "#" + name); s.append(u); return s; }
@@ -93,8 +114,17 @@ function tab(name) {
   for (const s of document.querySelectorAll("[data-page]")) s.hidden = !key || s.dataset.page !== name;
 }
 for (const b of document.querySelectorAll("[data-tab]")) b.onclick = () => { if (editing && b.dataset.tab !== "create") stopEdit(); tab(b.dataset.tab); };
-function show() { $("setup").hidden = !!key; $("tabs").hidden = $("logout").hidden = !key; tab("links"); if (key) load(); }
-function forget() { key = null; try { localStorage.removeItem("shortener-key"); } catch {} picked.clear(); show(); }
+function show() { $("setup").hidden = !!key; $("tabs").hidden = $("logout").hidden = !key; tab("links"); if (key) load(); else loginForm(); }
+function lock() { key = null; store(session, "shortener-open", null); picked.clear(); editing = null; stopEdit(); show(); }
+function forget() { store(local, "shortener-key", null); store(local, "shortener-login", null); lock(); }
+function loginForm() {
+  const known = hasLogin(), old = !!oldKey();
+  $("lt").textContent = known ? "Log in" : "Create your login";
+  $("lp").textContent = known ? "Enter your username and password." : old ? "Choose a username and password. Your GitHub key is already here and will be locked with them." : "Set this up once on each device. Your GitHub key is locked with your password.";
+  $("new").hidden = known; $("keybox").hidden = old; $("forgot").hidden = !known;
+  $("pass2").required = !known; $("key").required = !known && !old; $("pass").minLength = known ? 0 : 8; $("pass").autocomplete = known ? "current-password" : "new-password";
+  $("enter").textContent = known ? "Log in" : "Create login"; $("enter").disabled = false;
+}
 
 async function load() {
   try { links = await (await fetch("links.json?t=" + Date.now())).json(); } catch { say("Could not load your links. Reload the page to try again."); return; }
@@ -156,7 +186,7 @@ async function job(inputs, finished) {
   const api = (path, body) => fetch(API + path, { method: body ? "POST" : "GET", cache: "no-store", body: body && JSON.stringify(body), headers: { Authorization: "Bearer " + key, Accept: "application/vnd.github+json" } });
   let r;
   try { r = await api("/dispatches", { ref: "main", inputs }); } catch { say("Could not reach GitHub. Check your internet and try again."); return false; }
-  if (r.status === 401) { forget(); say("That key is wrong or has expired. Please log in with a new one."); return false; }
+  if (r.status === 401) { forget(); say("That key is wrong or has expired. Please create your login again with a new key."); return false; }
   if (!r.ok) { say(`GitHub refused (${r.status}). Check that the key can use the "go" repository with Actions set to Read and write.`); return false; }
   for (let i = 0; i < 60; i++) {
     await wait(5);
@@ -192,8 +222,20 @@ $("make").onsubmit = async (e) => {
 for (const x of document.querySelectorAll("[name=mode]")) x.onclick = () => (chosen = true);
 $("url").oninput = () => { if (chosen) return; let home = false; try { const v = $("url").value.trim(); home = new URL(/^https?:/i.test(v) ? v : "https://" + v).pathname === "/"; } catch {} setMode(home ? "rotate" : "exact"); };
 
-$("setup").onsubmit = (e) => { e.preventDefault(); key = $("key").value.trim(); $("key").value = ""; try { localStorage.setItem("shortener-key", key); } catch {} $("say").hidden = true; show(); };
-$("logout").onclick = async () => { if (await ask("Log out?", "Your key is removed from this browser. You need it, or a new one, to log in again.", "Log out")) forget(); };
+$("setup").onsubmit = async (e) => {
+  e.preventDefault();
+  const user = $("user").value, pass = $("pass").value, known = hasLogin();
+  if (!known && pass !== $("pass2").value) return say("The two passwords are not the same.");
+  $("enter").disabled = true;
+  let secret;
+  try {
+    if (known) secret = await openLogin(user, pass);
+    else { secret = oldKey() || $("key").value.trim(); await saveLogin(user, pass, secret); store(local, "shortener-key", null); }
+  } catch { $("enter").disabled = false; $("pass").value = ""; return say(known ? "Wrong username or password." : "This browser could not save your login. Turn off private browsing and try again."); }
+  key = secret; store(session, "shortener-open", key); e.target.reset(); $("say").hidden = true; show();
+};
+$("forgot").onclick = async () => { if (await ask("Reset your login?", "Your password cannot be recovered. You will create a new login and need a GitHub key. Your links stay as they are.", "Reset login")) forget(); };
+$("logout").onclick = () => { $("say").hidden = true; lock(); };
 $("base").textContent = BASE.replace("https://", "");
 head(document.querySelector("[data-page=links] thead"), true); head(document.querySelector("[data-page=overview] thead")); show();
 </script></body></html>
